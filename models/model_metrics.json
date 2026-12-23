@@ -1,0 +1,190 @@
+{
+  "best_model": "Random Forest",
+  "dataset_stats": {
+    "raw_rows": 549346,
+    "null_rows": 0,
+    "duplicates_removed": 42154,
+    "corrupted_removed": 1072,
+    "cleaned_total_rows": 506120,
+    "cleaned_good_count": 392503,
+    "cleaned_bad_count": 113617,
+    "used_sample_rows": 60000,
+    "used_good_count": 46531,
+    "used_bad_count": 13469,
+    "phishing_ratio_pct": 22.45,
+    "train_rows": 48000,
+    "test_rows": 12000
+  },
+  "cv_folds": 5,
+  "scale_pos_weight": 3.455,
+  "models": [
+    {
+      "name": "Logistic Regression",
+      "family": "Doğrusal Model (Scaling Gerekli)",
+      "search_type": "GridSearchCV",
+      "cv_best_f1": 0.71,
+      "accuracy": 0.8603,
+      "precision": 0.6607,
+      "recall": 0.7769,
+      "f1": 0.7141,
+      "roc_auc": 0.9088,
+      "confusion_matrix": [
+        [
+          8231,
+          1075
+        ],
+        [
+          601,
+          2093
+        ]
+      ],
+      "best_params": {
+        "C": 1.0
+      },
+      "train_time_sec": 8.12
+    },
+    {
+      "name": "K-Nearest Neighbors (KNN)",
+      "family": "Mesafe Tabanlı (Scaling Gerekli)",
+      "search_type": "GridSearchCV",
+      "cv_best_f1": 0.8077,
+      "accuracy": 0.9224,
+      "precision": 0.8678,
+      "recall": 0.7721,
+      "f1": 0.8171,
+      "roc_auc": 0.9372,
+      "confusion_matrix": [
+        [
+          8989,
+          317
+        ],
+        [
+          614,
+          2080
+        ]
+      ],
+      "best_params": {
+        "n_neighbors": 5,
+        "weights": "distance"
+      },
+      "train_time_sec": 8.31
+    },
+    {
+      "name": "Random Forest",
+      "family": "Bagging / Ağaç Tabanlı (Scaling Gereksiz)",
+      "search_type": "RandomizedSearchCV",
+      "cv_best_f1": 0.8277,
+      "accuracy": 0.9238,
+      "precision": 0.8101,
+      "recall": 0.863,
+      "f1": 0.8357,
+      "roc_auc": 0.9676,
+      "confusion_matrix": [
+        [
+          8761,
+          545
+        ],
+        [
+          369,
+          2325
+        ]
+      ],
+      "best_params": {
+        "n_estimators": 120,
+        "min_samples_split": 5,
+        "max_depth": 25
+      },
+      "train_time_sec": 36.66
+    },
+    {
+      "name": "XGBoost",
+      "family": "Boosting / Ağaç Tabanlı (Scaling Gereksiz)",
+      "search_type": "RandomizedSearchCV",
+      "cv_best_f1": 0.8278,
+      "accuracy": 0.9213,
+      "precision": 0.7978,
+      "recall": 0.8701,
+      "f1": 0.8324,
+      "roc_auc": 0.9679,
+      "confusion_matrix": [
+        [
+          8712,
+          594
+        ],
+        [
+          350,
+          2344
+        ]
+      ],
+      "best_params": {
+        "subsample": 0.8,
+        "n_estimators": 150,
+        "max_depth": 8,
+        "learning_rate": 0.2
+      },
+      "train_time_sec": 22.64
+    }
+  ],
+  "top_features": [
+    {
+      "feature": "suspicious_word_count",
+      "importance": 0.1289
+    },
+    {
+      "feature": "digit_count",
+      "importance": 0.0736
+    },
+    {
+      "feature": "url_entropy",
+      "importance": 0.0735
+    },
+    {
+      "feature": "path_length",
+      "importance": 0.0719
+    },
+    {
+      "feature": "dot_count",
+      "importance": 0.07
+    },
+    {
+      "feature": "url_length",
+      "importance": 0.0676
+    },
+    {
+      "feature": "hostname_length",
+      "importance": 0.0651
+    },
+    {
+      "feature": "digit_ratio",
+      "importance": 0.0521
+    },
+    {
+      "feature": "hyphen_count",
+      "importance": 0.0494
+    },
+    {
+      "feature": "tld_group_com",
+      "importance": 0.0492
+    },
+    {
+      "feature": "slash_count",
+      "importance": 0.0485
+    },
+    {
+      "feature": "tld_group_other",
+      "importance": 0.0433
+    },
+    {
+      "feature": "tld_group_org",
+      "importance": 0.0234
+    },
+    {
+      "feature": "underscore_count",
+      "importance": 0.0216
+    },
+    {
+      "feature": "query_length",
+      "importance": 0.021
+    }
+  ]
+}
