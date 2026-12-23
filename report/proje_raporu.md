@@ -1,7 +1,7 @@
 # PhishGuard ML — Makine Öğrenmesi Tabanlı Phishing URL Tespiti Proje Raporu
 
 **Ders:** Introduction to Machine Learning  
-**Grup Üyeleri:** Ad Soyad 1 (Öğrenci No), Ad Soyad 2 (Öğrenci No)  
+**Grup Üyeleri:** Ahmet Alp Tiftik (1306220054), Zafer Güralp Akdarma (1306230103)  
 **Veri Seti:** Kaggle — [Phishing Site URLs (`taruntiwarihp/phishing-site-urls`)](https://www.kaggle.com/datasets/taruntiwarihp/phishing-site-urls)
 
 ---

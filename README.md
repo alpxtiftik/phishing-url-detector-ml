@@ -3,10 +3,8 @@
 Bu proje, **Introduction to Machine Learning** dönem projesi kapsamında geliştirilmiş uçtan uca bir **Oltalama (Phishing) URL Tespiti** makine öğrenmesi ve web uygulamasıdır.
 
 ## Grup Üyeleri
-- **Ad Soyad 1** — Öğrenci No: `...` *(Veri Ön İşleme, Model Geliştirme & Optimizasyon)*
-- **Ad Soyad 2** — Öğrenci No: `...` *(Web Uygulaması, API Entegrasyonu & Raporlama)*
-
-> **Not:** Teslim öncesi grup üyelerinin ad-soyad ve öğrenci numaralarını güncellemeyi unutmayın.
+- **Ahmet Alp Tiftik** — Öğrenci No: `1306220054` *(Veri Ön İşleme, Model Geliştirme & Optimizasyon)*
+- **Zafer Güralp Akdarma** — Öğrenci No: `1306230103` *(Web Uygulaması, API Entegrasyonu & Raporlama)*
 
 ---
 
@@ -63,7 +61,7 @@ phishing-url-detector-ml/
 
 ### 1. Ortamı Hazırlama
 ```bash
-git clone <repo-url>
+git clone https://github.com/alpxtiftik/phishing-url-detector-ml.git
 cd phishing-url-detector-ml
 
 python3 -m venv .venv
