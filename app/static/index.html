@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PhishGuard ML — Phishing URL Tespit Sistemi</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <span class="brand-icon">🛡️</span>
+        <div>
+          <h1>PhishGuard ML</h1>
+          <p class="subtitle">Makine Öğrenmesi Tabanlı Oltalama (Phishing) URL Tespiti</p>
+        </div>
+      </div>
+      <div class="model-pill" id="activeModelPill">Model yükleniyor...</div>
+    </div>
+  </header>
+
+  <nav class="tabs-bar">
+    <div class="container tabs">
+      <button class="tab-btn active" data-tab="analyzer">Canlı URL Analizi</button>
+      <button class="tab-btn" data-tab="comparison">Model Karşılaştırma & Metrikler</button>
+      <button class="tab-btn" data-tab="architecture">Sistem Mimarisi</button>
+    </div>
+  </nav>
+
+  <main class="container main-content">
+    <!-- TAB 1: CANLI URL ANALİZİ -->
+    <section id="tab-analyzer" class="tab-panel active">
+      <div class="card hero-card">
+        <h2>URL Güvenlik Analizi</h2>
+        <p class="muted">
+          Şüphelendiğiniz bir bağlantıyı aşağıya yapıştırın. Eğitilmiş makine öğrenmesi hattı,
+          URL'nin yapısal özelliklerini çıkararak anlık phishing olasılığını hesaplar.
+        </p>
+
+        <form id="predictForm" class="url-form">
+          <input
+            type="text"
+            id="urlInput"
+            placeholder="Örn: https://paypal-secure-verify.login-update.tk/cgi-bin/webscr?cmd=login"
+            autocomplete="off"
+            required
+          />
+          <button type="submit" id="analyzeBtn" class="btn-primary">Analiz Et</button>
+        </form>
+
+        <div class="examples">
+          <span class="examples-label">Hızlı Test Örnekleri:</span>
+          <button type="button" class="chip safe" data-url="https://www.github.com/scikit-learn/scikit-learn">Güvenli: GitHub</button>
+          <button type="button" class="chip safe" data-url="https://www.wikipedia.org/wiki/Machine_learning">Güvenli: Wikipedia</button>
+          <button type="button" class="chip danger" data-url="http://paypal.co.uk.verify-account-update.tk/cgi-bin/webscr?cmd=_login-run&id=849201">Phishing: PayPal Taklidi</button>
+          <button type="button" class="chip danger" data-url="http://192.168.45.12/apple-support/signin/confirm-password-update.php">Phishing: IP + Login</button>
+        </div>
+
+        <div id="errorBox" class="alert-error hidden"></div>
+      </div>
+
+      <!-- SONUÇ KARTI -->
+      <div id="resultCard" class="card result-card hidden">
+        <div class="result-header">
+          <div>
+            <span id="verdictBadge" class="verdict-badge">-</span>
+            <h3 id="resultUrl" class="result-url"></h3>
+          </div>
+          <div class="risk-score-box">
+            <span class="score-label">Phishing Olasılığı</span>
+            <span id="phishingProb" class="score-value">0%</span>
+            <span id="riskLevel" class="risk-tag">-</span>
+          </div>
+        </div>
+
+        <div class="progress-track">
+          <div id="riskBar" class="progress-fill"></div>
+        </div>
+
+        <div class="result-grid">
+          <div>
+            <h4>Tespit Edilen Sinyaller</h4>
+            <ul id="signalsList" class="signals-list"></ul>
+          </div>
+          <div>
+            <h4>Çıkarılan URL Özellikleri (20 Özellik)</h4>
+            <div id="featuresGrid" class="features-grid"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TOPLU URL TARAMA -->
+      <div class="card">
+        <h3>Toplu URL Tarama</h3>
+        <p class="muted">Her satıra bir URL yazarak en fazla 50 bağlantıyı tek seferde analiz edebilirsiniz.</p>
+        <textarea
+          id="batchInput"
+          rows="4"
+          placeholder="https://www.google.com&#10;http://secure-banking-login-verify.xyz/update/account.php&#10;https://www.istanbulc.edu.tr"
+        ></textarea>
+        <div class="batch-actions">
+          <button type="button" id="batchBtn" class="btn-secondary">Toplu Analiz Yap</button>
+          <span id="batchSummary" class="muted"></span>
+        </div>
+        <div id="batchResultsWrap" class="table-wrap hidden">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>URL</th>
+                <th>Tahmin</th>
+                <th>Phishing Olasılığı</th>
+                <th>Risk Seviyesi</th>
+              </tr>
+            </thead>
+            <tbody id="batchTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: MODEL KARŞILAŞTIRMA & METRİKLER -->
+    <section id="tab-comparison" class="tab-panel">
+      <div class="stats-grid" id="datasetStatsGrid"></div>
+
+      <div class="card">
+        <h2>4 Farklı Makine Öğrenmesi Modelinin Karşılaştırması</h2>
+        <p class="muted">
+          Tüm modeller 5-katlı Stratified K-Fold çapraz doğrulama ve hiperparametre optimizasyonu
+          (GridSearchCV / RandomizedSearchCV) ile eğitilmiş, ayrılmış %20 test setinde değerlendirilmiştir.
+        </p>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Algoritma</th>
+                <th>Model Ailesi</th>
+                <th>Optimizasyon</th>
+                <th>CV F1</th>
+                <th>Accuracy</th>
+                <th>Precision</th>
+                <th>Recall</th>
+                <th>F1-Score</th>
+                <th>ROC-AUC</th>
+                <th>En İyi Hiperparametreler</th>
+              </tr>
+            </thead>
+            <tbody id="metricsTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="charts-grid">
+        <div class="card chart-card">
+          <h3>Performans Metrikleri Karşılaştırması</h3>
+          <img src="/models/model_comparison.png" alt="Model Karşılaştırma Grafiği" loading="lazy" />
+        </div>
+        <div class="card chart-card">
+          <h3>ROC Eğrileri ve AUC Skorları</h3>
+          <img src="/models/roc_curves.png" alt="ROC Eğrileri" loading="lazy" />
+        </div>
+        <div class="card chart-card">
+          <h3>Karışıklık Matrisleri (Confusion Matrix)</h3>
+          <img src="/models/confusion_matrices.png" alt="Karışıklık Matrisleri" loading="lazy" />
+        </div>
+        <div class="card chart-card">
+          <h3>En Önemli 15 Özellik (Feature Importance)</h3>
+          <img src="/models/feature_importance.png" alt="Özellik Önemi" loading="lazy" />
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: SİSTEM MİMARİSİ -->
+    <section id="tab-architecture" class="tab-panel">
+      <div class="card">
+        <h2>Uçtan Uca Sistem Mimarisi ve Çıkarım Hattı (Inference Pipeline)</h2>
+        <p class="muted">
+          Web arayüzünden gönderilen yeni bir URL, eğitim sırasında kullanılan birebir aynı özellik çıkarım
+          ve ön işleme adımlarından geçerek tahmin üretir.
+        </p>
+
+        <div class="arch-flow">
+          <div class="arch-step">
+            <div class="step-num">1</div>
+            <h4>Frontend (HTML/CSS/JS)</h4>
+            <p>Kullanıcı URL girer ve <code>POST /api/predict</code> isteği (JSON) gönderilir.</p>
+          </div>
+          <div class="arch-arrow">→</div>
+          <div class="arch-step">
+            <div class="step-num">2</div>
+            <h4>Backend (FastAPI)</h4>
+            <p>Pydantic ile girdi doğrulanır, <code>src/features.py</code> ile 20 URL özelliği + Homograph/Typosquatting sinyalleri çıkarılır.</p>
+          </div>
+          <div class="arch-arrow">→</div>
+          <div class="arch-step">
+            <div class="step-num">3</div>
+            <h4>Joblib ML Pipeline</h4>
+            <p>Kayıtlı <code>ColumnTransformer</code> (Scaler/OneHotEncoder) + en iyi model <code>predict_proba</code> çalıştırır.</p>
+          </div>
+          <div class="arch-arrow">→</div>
+          <div class="arch-step">
+            <div class="step-num">4</div>
+            <h4>JSON Yanıt & Arayüz</h4>
+            <p>Tahmin, olasılık yüzdesi, risk seviyesi ve açıklayıcı sinyaller anında ekrana yansır.</p>
+          </div>
+        </div>
+
+        <div class="principles-grid">
+          <div class="principle-box">
+            <h4>Veri Sızıntısı (Data Leakage) Önleme</h4>
+            <p>Tekrar eden URL'ler temizlendikten sonra önce <code>train_test_split</code> uygulanır. <code>StandardScaler</code> ve <code>OneHotEncoder</code> yalnızca eğitim verisine <code>fit</code> edilir.</p>
+          </div>
+          <div class="principle-box">
+            <h4>Ölçeklendirme (Scaling) Stratejisi</h4>
+            <p>Doğrusal ve mesafe tabanlı modeller (Logistic Regression, KNN) için <code>StandardScaler</code> kullanılırken, ağaç tabanlı modeller (Random Forest, XGBoost) ölçeklendirmeden bağımsız eğitilir.</p>
+          </div>
+          <div class="principle-box">
+            <h4>Dengesiz Veri Yönetimi</h4>
+            <p>Veri setindeki ~%72 Güvenli / ~%28 Phishing dengesizliği <code>class_weight='balanced'</code> ve XGBoost <code>scale_pos_weight</code> parametreleri ile dengelenmiştir.</p>
+          </div>
+          <div class="principle-box">
+            <h4>Metrik Seçimi (Neden F1 & Recall?)</h4>
+            <p>Phishing tespitinde zararlı bir siteyi "güvenli" olarak kaçırmak (False Negative) kritik güvenlik riski doğurur. Bu nedenle değerlendirmede F1-Score, Recall ve ROC-AUC öne çıkarılmıştır.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <p>Introduction to Machine Learning Dönem Projesi — Kaggle <code>taruntiwarihp/phishing-site-urls</code> veri seti ile geliştirilmiştir.</p>
+    </div>
+  </footer>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
