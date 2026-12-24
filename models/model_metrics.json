@@ -1,5 +1,5 @@
 {
-  "best_model": "Random Forest",
+  "best_model": "XGBoost",
   "dataset_stats": {
     "raw_rows": 549346,
     "null_rows": 0,
@@ -8,183 +8,193 @@
     "cleaned_total_rows": 506120,
     "cleaned_good_count": 392503,
     "cleaned_bad_count": 113617,
-    "used_sample_rows": 60000,
-    "used_good_count": 46531,
-    "used_bad_count": 13469,
+    "used_sample_rows": 506120,
+    "used_good_count": 392503,
+    "used_bad_count": 113617,
     "phishing_ratio_pct": 22.45,
-    "train_rows": 48000,
-    "test_rows": 12000
+    "train_rows": 404896,
+    "test_rows": 101224
   },
-  "cv_folds": 5,
-  "scale_pos_weight": 3.455,
+  "cv_folds": 3,
   "models": [
     {
       "name": "Logistic Regression",
       "family": "Doğrusal Model (Scaling Gerekli)",
       "search_type": "GridSearchCV",
-      "cv_best_f1": 0.71,
-      "accuracy": 0.8603,
-      "precision": 0.6607,
-      "recall": 0.7769,
-      "f1": 0.7141,
-      "roc_auc": 0.9088,
+      "cv_best_f1": 0.7267,
+      "accuracy": 0.8944,
+      "precision": 0.8525,
+      "recall": 0.6404,
+      "f1": 0.7314,
+      "roc_auc": 0.9131,
       "confusion_matrix": [
         [
-          8231,
-          1075
+          75984,
+          2517
         ],
         [
-          601,
-          2093
+          8171,
+          14552
         ]
       ],
       "best_params": {
-        "C": 1.0
+        "C": 100.0,
+        "class_weight": null
       },
-      "train_time_sec": 8.12
+      "train_time_sec": 3.21
     },
     {
       "name": "K-Nearest Neighbors (KNN)",
       "family": "Mesafe Tabanlı (Scaling Gerekli)",
       "search_type": "GridSearchCV",
-      "cv_best_f1": 0.8077,
-      "accuracy": 0.9224,
-      "precision": 0.8678,
-      "recall": 0.7721,
-      "f1": 0.8171,
-      "roc_auc": 0.9372,
+      "cv_best_f1": 0.8529,
+      "accuracy": 0.9403,
+      "precision": 0.8969,
+      "recall": 0.8292,
+      "f1": 0.8617,
+      "roc_auc": 0.953,
       "confusion_matrix": [
         [
-          8989,
-          317
+          76334,
+          2167
         ],
         [
-          614,
-          2080
+          3881,
+          18842
         ]
       ],
       "best_params": {
-        "n_neighbors": 5,
+        "n_neighbors": 7,
+        "p": 1,
         "weights": "distance"
       },
-      "train_time_sec": 8.31
+      "train_time_sec": 0.31
     },
     {
       "name": "Random Forest",
       "family": "Bagging / Ağaç Tabanlı (Scaling Gereksiz)",
-      "search_type": "RandomizedSearchCV",
-      "cv_best_f1": 0.8277,
-      "accuracy": 0.9238,
-      "precision": 0.8101,
-      "recall": 0.863,
-      "f1": 0.8357,
-      "roc_auc": 0.9676,
+      "search_type": "RandomizedSearchCV + GridSearchCV",
+      "cv_best_f1": 0.8633,
+      "accuracy": 0.9441,
+      "precision": 0.9089,
+      "recall": 0.8347,
+      "f1": 0.8702,
+      "roc_auc": 0.9741,
       "confusion_matrix": [
         [
-          8761,
-          545
+          76599,
+          1902
         ],
         [
-          369,
-          2325
+          3755,
+          18968
         ]
       ],
       "best_params": {
-        "n_estimators": 120,
+        "n_estimators": 200,
+        "max_depth": null,
+        "max_features": 0.4,
         "min_samples_split": 5,
-        "max_depth": 25
+        "min_samples_leaf": 1,
+        "max_samples": null,
+        "class_weight": null
       },
-      "train_time_sec": 36.66
+      "train_time_sec": 85.5
     },
     {
       "name": "XGBoost",
       "family": "Boosting / Ağaç Tabanlı (Scaling Gereksiz)",
-      "search_type": "RandomizedSearchCV",
-      "cv_best_f1": 0.8278,
-      "accuracy": 0.9213,
-      "precision": 0.7978,
-      "recall": 0.8701,
-      "f1": 0.8324,
-      "roc_auc": 0.9679,
+      "search_type": "RandomizedSearchCV + GridSearchCV",
+      "cv_best_f1": 0.8703,
+      "accuracy": 0.946,
+      "precision": 0.9024,
+      "recall": 0.8513,
+      "f1": 0.8761,
+      "roc_auc": 0.9785,
       "confusion_matrix": [
         [
-          8712,
-          594
+          76410,
+          2091
         ],
         [
-          350,
-          2344
+          3379,
+          19344
         ]
       ],
       "best_params": {
-        "subsample": 0.8,
-        "n_estimators": 150,
-        "max_depth": 8,
-        "learning_rate": 0.2
+        "n_estimators": 500,
+        "max_depth": 14,
+        "learning_rate": 0.05,
+        "scale_pos_weight": 1.4,
+        "colsample_bytree": 0.8,
+        "gamma": 0.1,
+        "subsample": 1.0,
+        "min_child_weight": 1,
+        "reg_lambda": 1
       },
-      "train_time_sec": 22.64
+      "train_time_sec": 15.72
     }
   ],
   "top_features": [
     {
       "feature": "suspicious_word_count",
-      "importance": 0.1289
+      "importance": 0.3383
     },
     {
-      "feature": "digit_count",
-      "importance": 0.0736
+      "feature": "tld_group_edu",
+      "importance": 0.0778
     },
     {
-      "feature": "url_entropy",
-      "importance": 0.0735
+      "feature": "tld_group_ru",
+      "importance": 0.0631
     },
     {
-      "feature": "path_length",
-      "importance": 0.0719
+      "feature": "tld_group_br",
+      "importance": 0.0626
     },
     {
-      "feature": "dot_count",
-      "importance": 0.07
+      "feature": "tld_group_gov",
+      "importance": 0.0379
     },
     {
-      "feature": "url_length",
-      "importance": 0.0676
-    },
-    {
-      "feature": "hostname_length",
-      "importance": 0.0651
-    },
-    {
-      "feature": "digit_ratio",
-      "importance": 0.0521
-    },
-    {
-      "feature": "hyphen_count",
-      "importance": 0.0494
-    },
-    {
-      "feature": "tld_group_com",
-      "importance": 0.0492
-    },
-    {
-      "feature": "slash_count",
-      "importance": 0.0485
-    },
-    {
-      "feature": "tld_group_other",
-      "importance": 0.0433
+      "feature": "tld_group_ca",
+      "importance": 0.0354
     },
     {
       "feature": "tld_group_org",
-      "importance": 0.0234
+      "importance": 0.0322
     },
     {
-      "feature": "underscore_count",
-      "importance": 0.0216
+      "feature": "tld_group_pl",
+      "importance": 0.0298
     },
     {
-      "feature": "query_length",
-      "importance": 0.021
+      "feature": "tld_group_other",
+      "importance": 0.0283
+    },
+    {
+      "feature": "tld_group_ip",
+      "importance": 0.0238
+    },
+    {
+      "feature": "has_ip",
+      "importance": 0.0175
+    },
+    {
+      "feature": "tld_group_tk",
+      "importance": 0.0154
+    },
+    {
+      "feature": "has_digit_in_domain",
+      "importance": 0.0145
+    },
+    {
+      "feature": "tld_group_com",
+      "importance": 0.014
+    },
+    {
+      "feature": "tld_group_cn",
+      "importance": 0.0135
     }
   ]
 }

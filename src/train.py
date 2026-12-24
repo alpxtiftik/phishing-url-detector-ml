@@ -1,4 +1,8 @@
-"""Phishing URL Tespiti — Uçtan Uca Eğitim, Optimizasyon ve Değerlendirme Hattı.
+"""Phishing URL Tespiti — Uçtan Uca Eğitim ve Değerlendirme Hattı.
+
+4 modeli seçilmiş hiperparametrelerle eğitir, karşılaştırır ve en iyisini web
+uygulaması için kaydeder. Hiperparametreler notebooks/02_hyperparameter_tuning_extra.ipynb
+içindeki aramanın sonucudur; burada yeniden arama yapılmaz.
 
 Çalıştırma:
     .venv/bin/python -m src.train
@@ -9,6 +13,7 @@ from __future__ import annotations
 import argparse
 import json
 import time
+import warnings
 from pathlib import Path
 
 import joblib
@@ -16,6 +21,7 @@ import matplotlib
 import numpy as np
 import pandas as pd
 import seaborn as sns
+from sklearn.base import clone
 from sklearn.compose import ColumnTransformer
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
@@ -28,12 +34,7 @@ from sklearn.metrics import (
     roc_auc_score,
     roc_curve,
 )
-from sklearn.model_selection import (
-    GridSearchCV,
-    RandomizedSearchCV,
-    StratifiedKFold,
-    train_test_split,
-)
+from sklearn.model_selection import StratifiedKFold, cross_val_score, train_test_split
 from sklearn.neighbors import KNeighborsClassifier
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
@@ -52,6 +53,11 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 DATA_PATH = PROJECT_ROOT / "data" / "phishing_site_urls.csv"
 MODELS_DIR = PROJECT_ROOT / "models"
 
+FIG_SIZE = (10, 6.5)  # tüm grafikler aynı boyutta: 150 dpi'da 1500 x 975 piksel
+
+# scikit-learn 1.10, C yerine alpha (= 1/C) öneriyor; C hâlâ geçerli, uyarı tekrarını gizle
+warnings.filterwarnings("ignore", message="'C' was deprecated", category=FutureWarning)
+
 
 def is_clean_url(url: str) -> bool:
     """Yazdırılabilir ASCII karakterlerden oluşan ve geçerli yapıdaki URL'leri doğrular."""
@@ -63,7 +69,7 @@ def is_clean_url(url: str) -> bool:
     return all(32 < ord(ch) < 127 for ch in u)
 
 
-def load_and_clean_data(csv_path: Path, sample_size: int, random_state: int) -> tuple[pd.DataFrame, dict]:
+def load_and_clean_data(csv_path: Path) -> tuple[pd.DataFrame, dict]:
     """Veri setini yükler, temizler ve istatistiklerini döndürür."""
     raw_df = pd.read_csv(csv_path)
     raw_rows = len(raw_df)
@@ -88,15 +94,18 @@ def load_and_clean_data(csv_path: Path, sample_size: int, random_state: int) -> 
     good_total = int((df["Label"] == "good").sum())
     bad_total = int((df["Label"] == "bad").sum())
 
-    # Hızlı ve dengeli (stratified) örnekleme
-    if sample_size > 0 and sample_size < len(df):
-        df, _ = train_test_split(
-            df,
-            train_size=sample_size,
-            stratify=df["Label"],
-            random_state=random_state,
-        )
-        df = df.reset_index(drop=True)
+    # Örnekleme devre dışı: temizlenmiş verinin tamamı (506.120 URL) kullanılıyor.
+    # Tekrar açmak için bu bloğu, --sample-size argümanını ve fonksiyonun
+    # sample_size / random_state parametrelerini geri getirin.
+    # # Hızlı ve dengeli (stratified) örnekleme
+    # if sample_size > 0 and sample_size < len(df):
+    #     df, _ = train_test_split(
+    #         df,
+    #         train_size=sample_size,
+    #         stratify=df["Label"],
+    #         random_state=random_state,
+    #     )
+    #     df = df.reset_index(drop=True)
 
     # Label Encoding: good -> 0 (Güvenli), bad -> 1 (Phishing)
     df["target"] = (df["Label"] == "bad").astype(int)
@@ -130,7 +139,7 @@ def build_preprocessor(scale_numeric: bool) -> ColumnTransformer:
 
 
 def plot_roc_curves(roc_data: dict[str, tuple[np.ndarray, np.ndarray, float]], out_path: Path) -> None:
-    plt.figure(figsize=(8, 6))
+    plt.figure(figsize=FIG_SIZE)
     for name, (fpr, tpr, auc_val) in roc_data.items():
         plt.plot(fpr, tpr, linewidth=2.2, label=f"{name} (AUC = {auc_val:.4f})")
     plt.plot([0, 1], [0, 1], linestyle="--", color="gray", linewidth=1.2, label="Rastgele Tahmin (AUC = 0.50)")
@@ -145,7 +154,7 @@ def plot_roc_curves(roc_data: dict[str, tuple[np.ndarray, np.ndarray, float]], o
 
 
 def plot_confusion_matrices(cm_data: dict[str, np.ndarray], out_path: Path) -> None:
-    fig, axes = plt.subplots(2, 2, figsize=(11, 9))
+    fig, axes = plt.subplots(2, 2, figsize=FIG_SIZE)
     for ax, (name, cm) in zip(axes.ravel(), cm_data.items()):
         sns.heatmap(
             cm,
@@ -172,7 +181,7 @@ def plot_model_comparison(results: list[dict], out_path: Path) -> None:
     x = np.arange(len(results))
     width = 0.15
 
-    plt.figure(figsize=(11, 6))
+    plt.figure(figsize=FIG_SIZE)
     for i, (key, label) in enumerate(zip(metrics_keys, labels_tr)):
         vals = [r[key] for r in results]
         plt.bar(x + (i - 2) * width, vals, width, label=label)
@@ -181,7 +190,7 @@ def plot_model_comparison(results: list[dict], out_path: Path) -> None:
     plt.ylim(0.5, 1.02)
     plt.ylabel("Skor")
     plt.title("Model Performans Metrikleri Karşılaştırması (Test Seti)", fontsize=13, fontweight="bold")
-    plt.legend(loc="lower right", ncol=3)
+    plt.legend(loc="upper center", bbox_to_anchor=(0.5, -0.07), ncol=5, frameon=False)
     plt.grid(axis="y", alpha=0.3)
     plt.tight_layout()
     plt.savefig(out_path, dpi=150)
@@ -189,7 +198,7 @@ def plot_model_comparison(results: list[dict], out_path: Path) -> None:
 
 
 def plot_feature_importance(best_pipeline: Pipeline, model_name: str, out_path: Path) -> list[dict]:
-    """En iyi ağaç tabanlı modelin en önemli 15 özelliğini çizer ve listesini döndürür."""
+    """Ağaç tabanlı bir modelin en önemli 15 özelliğini çizer ve listesini döndürür."""
     clf = best_pipeline.named_steps["clf"]
     if not hasattr(clf, "feature_importances_"):
         return []
@@ -206,7 +215,7 @@ def plot_feature_importance(best_pipeline: Pipeline, model_name: str, out_path: 
         .head(15)
     )
 
-    plt.figure(figsize=(9, 6))
+    plt.figure(figsize=FIG_SIZE)
     sns.barplot(data=imp_df, x="importance", y="feature", hue="feature", legend=False, palette="viridis")
     plt.title(f"En Önemli 15 Özellik ({model_name})", fontsize=13, fontweight="bold")
     plt.xlabel("Önem Skoru (Feature Importance)")
@@ -223,18 +232,18 @@ def plot_feature_importance(best_pipeline: Pipeline, model_name: str, out_path: 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Phishing URL ML eğitim hattı")
-    parser.add_argument("--sample-size", type=int, default=60000, help="Stratified örneklem boyutu")
-    parser.add_argument("--cv-folds", type=int, default=5, help="Stratified K-Fold sayısı")
+    # parser.add_argument("--sample-size", type=int, default=60000, help="Stratified örneklem boyutu")
+    parser.add_argument("--cv-folds", type=int, default=3, help="Stratified K-Fold sayısı")
     parser.add_argument("--random-state", type=int, default=42, help="Rastgelelik tohumu")
     args = parser.parse_args()
 
     MODELS_DIR.mkdir(parents=True, exist_ok=True)
 
     print("[1/4] Veri seti yükleniyor ve temizleniyor...")
-    df, dataset_stats = load_and_clean_data(DATA_PATH, args.sample_size, args.random_state)
+    df, dataset_stats = load_and_clean_data(DATA_PATH)
     print(f"      Ham satır: {dataset_stats['raw_rows']:,} | Temiz benzersiz: {dataset_stats['cleaned_total_rows']:,}")
     print(
-        f"      Kullanılan örneklem: {dataset_stats['used_sample_rows']:,} "
+        f"      Kullanılan veri: {dataset_stats['used_sample_rows']:,} "
         f"(Güvenli: {dataset_stats['used_good_count']:,}, Phishing: {dataset_stats['used_bad_count']:,} "
         f"[%{dataset_stats['phishing_ratio_pct']}])"
     )
@@ -252,104 +261,64 @@ def main() -> None:
     dataset_stats["train_rows"] = int(len(X_train))
     dataset_stats["test_rows"] = int(len(X_test))
 
-    # XGBoost dengesiz sınıf ağırlığı (negatif / pozitif oranı)
-    n_neg = int((y_train == 0).sum())
-    n_pos = int((y_train == 1).sum())
-    scale_pos_weight = round(n_neg / max(n_pos, 1), 3)
-
     cv = StratifiedKFold(n_splits=args.cv_folds, shuffle=True, random_state=args.random_state)
 
-    # 4 Farklı Algoritma + Hiperparametre Optimizasyonu (GridSearchCV & RandomizedSearchCV)
+    # Hiperparametreler: notebooks/02_hyperparameter_tuning_extra.ipynb
+    # (Logistic Regression ve KNN: bölüm 5.1, Random Forest ve XGBoost: bölüm 5.4)
     model_specs = [
         {
             "name": "Logistic Regression",
             "family": "Doğrusal Model (Scaling Gerekli)",
             "search_type": "GridSearchCV",
-            "pipeline": Pipeline(
-                [
-                    ("preprocessor", build_preprocessor(scale_numeric=True)),
-                    (
-                        "clf",
-                        LogisticRegression(
-                            class_weight="balanced",
-                            max_iter=1000,
-                            random_state=args.random_state,
-                        ),
-                    ),
-                ]
-            ),
-            "param_grid": {
-                "clf__C": [0.1, 1.0, 10.0],
-            },
+            "scale_numeric": True,
+            "clf": LogisticRegression(max_iter=1000, random_state=args.random_state),
+            "params": {"C": 100.0, "class_weight": None},
         },
         {
             "name": "K-Nearest Neighbors (KNN)",
             "family": "Mesafe Tabanlı (Scaling Gerekli)",
             "search_type": "GridSearchCV",
-            "pipeline": Pipeline(
-                [
-                    ("preprocessor", build_preprocessor(scale_numeric=True)),
-                    ("clf", KNeighborsClassifier(n_jobs=-1)),
-                ]
-            ),
-            "param_grid": {
-                "clf__n_neighbors": [5, 11, 21],
-                "clf__weights": ["uniform", "distance"],
-            },
+            "scale_numeric": True,
+            "clf": KNeighborsClassifier(n_jobs=-1),
+            "params": {"n_neighbors": 7, "p": 1, "weights": "distance"},
         },
         {
             "name": "Random Forest",
             "family": "Bagging / Ağaç Tabanlı (Scaling Gereksiz)",
-            "search_type": "RandomizedSearchCV",
-            "pipeline": Pipeline(
-                [
-                    ("preprocessor", build_preprocessor(scale_numeric=False)),
-                    (
-                        "clf",
-                        RandomForestClassifier(
-                            class_weight="balanced",
-                            random_state=args.random_state,
-                            n_jobs=-1,
-                        ),
-                    ),
-                ]
-            ),
-            "param_grid": {
-                "clf__n_estimators": [120, 200],
-                "clf__max_depth": [15, 25, None],
-                "clf__min_samples_split": [2, 5, 10],
+            "search_type": "RandomizedSearchCV + GridSearchCV",
+            "scale_numeric": False,
+            "clf": RandomForestClassifier(random_state=args.random_state, n_jobs=-1),
+            "params": {
+                "n_estimators": 200,
+                "max_depth": None,
+                "max_features": 0.4,
+                "min_samples_split": 5,
+                "min_samples_leaf": 1,
+                "max_samples": None,
+                "class_weight": None,
             },
-            "n_iter": 8,
         },
         {
             "name": "XGBoost",
             "family": "Boosting / Ağaç Tabanlı (Scaling Gereksiz)",
-            "search_type": "RandomizedSearchCV",
-            "pipeline": Pipeline(
-                [
-                    ("preprocessor", build_preprocessor(scale_numeric=False)),
-                    (
-                        "clf",
-                        XGBClassifier(
-                            scale_pos_weight=scale_pos_weight,
-                            eval_metric="logloss",
-                            random_state=args.random_state,
-                            n_jobs=-1,
-                        ),
-                    ),
-                ]
-            ),
-            "param_grid": {
-                "clf__n_estimators": [150, 250, 350],
-                "clf__max_depth": [4, 6, 8],
-                "clf__learning_rate": [0.05, 0.1, 0.2],
-                "clf__subsample": [0.8, 1.0],
+            "search_type": "RandomizedSearchCV + GridSearchCV",
+            "scale_numeric": False,
+            "clf": XGBClassifier(eval_metric="logloss", random_state=args.random_state, n_jobs=-1),
+            "params": {
+                "n_estimators": 500,
+                "max_depth": 14,
+                "learning_rate": 0.05,
+                "scale_pos_weight": 1.4,
+                "colsample_bytree": 0.8,
+                "gamma": 0.1,
+                "subsample": 1.0,
+                "min_child_weight": 1,
+                "reg_lambda": 1,
             },
-            "n_iter": 10,
         },
     ]
 
-    print(f"[3/4] 4 model {args.cv_folds}-katlı Stratified K-Fold CV ile eğitiliyor ve optimize ediliyor...")
+    print(f"[3/4] 4 model {args.cv_folds}-katlı Stratified K-Fold CV ile ölçülüyor ve eğitiliyor...")
     results: list[dict] = []
     trained_models: dict[str, Pipeline] = {}
     roc_data: dict[str, tuple[np.ndarray, np.ndarray, float]] = {}
@@ -357,35 +326,25 @@ def main() -> None:
 
     for spec in model_specs:
         name = spec["name"]
+        pipeline = Pipeline(
+            [
+                ("preprocessor", build_preprocessor(scale_numeric=spec["scale_numeric"])),
+                ("clf", spec["clf"].set_params(**spec["params"])),
+            ]
+        )
+
+        # Modeller zaten tüm çekirdekleri kullanıyor; katları da paralel çalıştırmak RAM'i doldurabilir
+        cv_f1 = float(cross_val_score(pipeline, X_train, y_train, scoring="f1", cv=cv, n_jobs=1).mean())
+
         start = time.perf_counter()
-        if spec["search_type"] == "GridSearchCV":
-            search = GridSearchCV(
-                estimator=spec["pipeline"],
-                param_grid=spec["param_grid"],
-                cv=cv,
-                scoring="f1",
-                n_jobs=-1,
-                refit=True,
-            )
-        else:
-            search = RandomizedSearchCV(
-                estimator=spec["pipeline"],
-                param_distributions=spec["param_grid"],
-                n_iter=spec["n_iter"],
-                cv=cv,
-                scoring="f1",
-                n_jobs=-1,
-                random_state=args.random_state,
-                refit=True,
-            )
-
-        search.fit(X_train, y_train)
+        model: Pipeline = clone(pipeline).fit(X_train, y_train)
         elapsed = time.perf_counter() - start
-        best_est: Pipeline = search.best_estimator_
-        trained_models[name] = best_est
+        trained_models[name] = model
 
-        y_pred = best_est.predict(X_test)
-        y_proba = best_est.predict_proba(X_test)[:, 1]
+        # Tahmin bir kez yapılır (KNN'de tahmin yavaştır)
+        proba = model.predict_proba(X_test)
+        y_pred = model.classes_[proba.argmax(axis=1)]
+        y_proba = proba[:, 1]
 
         acc = float(accuracy_score(y_test, y_pred))
         prec = float(precision_score(y_test, y_pred))
@@ -398,35 +357,37 @@ def main() -> None:
         roc_data[name] = (fpr, tpr, auc)
         cm_data[name] = cm
 
-        clean_params = {k.replace("clf__", ""): v for k, v in search.best_params_.items()}
         results.append(
             {
                 "name": name,
                 "family": spec["family"],
                 "search_type": spec["search_type"],
-                "cv_best_f1": round(float(search.best_score_), 4),
+                "cv_best_f1": round(cv_f1, 4),
                 "accuracy": round(acc, 4),
                 "precision": round(prec, 4),
                 "recall": round(rec, 4),
                 "f1": round(f1, 4),
                 "roc_auc": round(auc, 4),
                 "confusion_matrix": cm.tolist(),
-                "best_params": clean_params,
+                "best_params": spec["params"],
                 "train_time_sec": round(elapsed, 2),
             }
         )
         print(
-            f"      {name:<26} | Acc: {acc:.4f} | Prec: {prec:.4f} | "
-            f"Rec: {rec:.4f} | F1: {f1:.4f} | AUC: {auc:.4f} | Süre: {elapsed:.1f}s"
+            f"      {name:<26} | CV F1: {cv_f1:.4f} | Acc: {acc:.4f} | Prec: {prec:.4f} | "
+            f"Rec: {rec:.4f} | F1: {f1:.4f} | AUC: {auc:.4f} | Süre: {elapsed:.1f}s",
+            flush=True,
         )
 
-    # En iyi modeli F1-Score ve ROC-AUC'ye göre seç
-    results_sorted = sorted(results, key=lambda r: (r["f1"], r["roc_auc"]), reverse=True)
-    best_result = results_sorted[0]
+    # En iyi model çapraz doğrulamaya göre seçilir; test seti yalnızca değerlendirme içindir
+    best_result = max(results, key=lambda r: r["cv_best_f1"])
     best_model_name = best_result["name"]
     best_pipeline = trained_models[best_model_name]
 
-    print(f"\n[4/4] En iyi model seçildi: {best_model_name} (F1={best_result['f1']}, AUC={best_result['roc_auc']})")
+    print(
+        f"\n[4/4] En iyi model seçildi: {best_model_name} "
+        f"(CV F1={best_result['cv_best_f1']}, test F1={best_result['f1']}, AUC={best_result['roc_auc']})"
+    )
     joblib.dump(best_pipeline, MODELS_DIR / "best_model.joblib", compress=3)
 
     plot_roc_curves(roc_data, MODELS_DIR / "roc_curves.png")
@@ -438,7 +399,6 @@ def main() -> None:
         "best_model": best_model_name,
         "dataset_stats": dataset_stats,
         "cv_folds": args.cv_folds,
-        "scale_pos_weight": scale_pos_weight,
         "models": results,
         "top_features": top_features,
     }
