@@ -193,7 +193,7 @@ async function loadMetrics() {
       .map((m) => {
         const isBest = m.name === data.best_model;
         const paramsStr = Object.entries(m.best_params)
-          .map(([k, v]) => `${k}=${v}`)
+          .map(([k, v]) => `${k}=${v ?? "None"}`)
           .join(", ");
         return `
           <tr class="${isBest ? "best-row" : ""}">

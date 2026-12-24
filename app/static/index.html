@@ -126,8 +126,8 @@
       <div class="card">
         <h2>4 Farklı Makine Öğrenmesi Modelinin Karşılaştırması</h2>
         <p class="muted">
-          Tüm modeller 5-katlı Stratified K-Fold çapraz doğrulama ve hiperparametre optimizasyonu
-          (GridSearchCV / RandomizedSearchCV) ile eğitilmiş, ayrılmış %20 test setinde değerlendirilmiştir.
+          Hiperparametreler GridSearchCV / RandomizedSearchCV ile belirlenmiştir. CV F1, tüm eğitim verisinde
+          3-katlı Stratified K-Fold ortalamasıdır; diğer metrikler ayrılmış %20 test setinde ölçülmüştür.
         </p>
         <div class="table-wrap">
           <table class="data-table">
@@ -195,7 +195,7 @@
           <div class="arch-step">
             <div class="step-num">3</div>
             <h4>Joblib ML Pipeline</h4>
-            <p>Kayıtlı <code>ColumnTransformer</code> (Scaler/OneHotEncoder) + en iyi model <code>predict_proba</code> çalıştırır.</p>
+            <p>Kayıtlı <code>ColumnTransformer</code> (OneHotEncoder) ve XGBoost modeli <code>predict_proba</code> ile olasılığı hesaplar.</p>
           </div>
           <div class="arch-arrow">→</div>
           <div class="arch-step">
@@ -216,7 +216,7 @@
           </div>
           <div class="principle-box">
             <h4>Dengesiz Veri Yönetimi</h4>
-            <p>Veri setindeki ~%72 Güvenli / ~%28 Phishing dengesizliği <code>class_weight='balanced'</code> ve XGBoost <code>scale_pos_weight</code> parametreleri ile dengelenmiştir.</p>
+            <p>Veri setinde %77.55 Güvenli / %22.45 Phishing dağılımı vardır. Sınıf ağırlığı hiperparametre olarak aranmış, XGBoost için en iyi sonucu <code>scale_pos_weight=1.4</code> vermiştir.</p>
           </div>
           <div class="principle-box">
             <h4>Metrik Seçimi (Neden F1 & Recall?)</h4>
